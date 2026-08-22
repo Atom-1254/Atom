@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Spider-Man Game</title>
+    <style>
+        /* Reset and Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            background: #000;
+        }
+
+        /* Canvas */
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ========== HUD Styling ========== */
+        #hud {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            color: #fff;
+            font-size: 16px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            z-index: 100;
+            animation: glow 3s ease-in-out infinite;
+        }
+
+        /* Health Section */
+        #health-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        #healthBar {
+            width: 200px;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid #ff0000;
+            border-radius: 5px;
+            overflow: hidden;
+            box-shadow: 0 0 10px rgba(255, 0, 0, 0.3);
+        }
+
+        #healthFill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #ff0000, #ff6600);
+            transition: width 0.2s ease;
+            box-shadow: inset 0 0 5px rgba(255, 255, 255, 0.3);
+        }
+
+        /* Score Display */
+        #score {
+            font-size: 22px;
+            font-weight: bold;
+            color: #ffff00;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8), 0 0 10px rgba(255, 255, 0, 0.3);
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+        }
+
+        #scoreValue {
+            color: #ffff00;
+            font-size: 24px;
+        }
+
+        /* Ammo Display */
+        #ammo {
+            font-size: 18px;
+            color: #ffff00;
+            margin-top: 15px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        #ammoValue {
+            font-weight: bold;
+            color: #ff6600;
+        }
+
+        /* ========== Controls Panel ========== */
+        #controls {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 20px 25px;
+            border: 3px solid #ff0000;
+            border-radius: 10px;
+            font-size: 14px;
+            line-height: 2;
+            color: #00ff00;
+            z-index: 100;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.4);
+            font-family: 'Courier New', monospace;
+            max-width: 300px;
+        }
+
+        #controls h3 {
+            color: #ff0000;
+            text-shadow: 0 0 10px rgba(255, 0, 0, 0.5);
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 18px;
+        }
+
+        #controls p {
+            margin: 8px 0;
+            padding-left: 15px;
+            border-left: 3px solid #ff0000;
+        }
+
+        #controls p:hover {
+            color: #ffff00;
+            text-shadow: 0 0 8px rgba(255, 255, 0, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        /* ========== Game Over Screen ========== */
+        #gameOverScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.97);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            backdrop-filter: blur(2px);
+        }
+
+        #gameOverContent {
+            text-align: center;
+            color: #fff;
+            animation: fadeInScale 0.5s ease-out;
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* Game Over Title */
+        #gameOverContent h1 {
+            color: #ff0000;
+            font-size: 80px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(255, 0, 0, 0.8);
+            letter-spacing: 3px;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                text-shadow: 0 0 20px rgba(255, 0, 0, 0.8);
+            }
+            50% {
+                text-shadow: 0 0 40px rgba(255, 0, 0, 1);
+            }
+        }
+
+        /* Final Score */
+        #gameOverContent p {
+            font-size: 32px;
+            margin-bottom: 40px;
+            color: #ffff00;
+            text-shadow: 0 0 10px rgba(255, 255, 0, 0.5);
+        }
+
+        #finalScore {
+            font-weight: bold;
+            color: #ff6600;
+            font-size: 40px;
+        }
+
+        /* Play Again Button */
+        #gameOverContent button {
+            padding: 18px 50px;
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #ff0000, #ff6600);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        #gameOverContent button:hover {
+            background: linear-gradient(135deg, #ff6600, #ffff00);
+            transform: scale(1.08);
+            box-shadow: 0 0 30px rgba(255, 100, 0, 0.8);
+        }
+
+        #gameOverContent button:active {
+            transform: scale(0.98);
+        }
+
+        /* ========== Responsive Design ========== */
+        @media (max-width: 768px) {
+            #controls {
+                font-size: 12px;
+                line-height: 1.8;
+                padding: 15px 20px;
+                bottom: 10px;
+                left: 10px;
+                max-width: 280px;
+            }
+
+            #controls h3 {
+                font-size: 16px;
+            }
+
+            #score {
+                font-size: 18px;
+            }
+
+            #gameOverContent h1 {
+                font-size: 50px;
+            }
+
+            #gameOverContent p {
+                font-size: 20px;
+            }
+
+            #gameOverContent button {
+                padding: 12px 35px;
+                font-size: 18px;
+            }
+        }
+
+        /* ========== Animations ========== */
+        @keyframes glow {
+            0%, 100% {
+                box-shadow: 0 0 10px rgba(255, 0, 0, 0.3);
+            }
+            50% {
+                box-shadow: 0 0 20px rgba(255, 0, 0, 0.6);
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD -->
+    <div id="hud">
+        <div id="score">Score: <span id="scoreValue">0</span></div>
+        <div id="health-section">
+            <span>Health:</span>
+            <div id="healthBar">
+                <div id="healthFill"></div>
+            </div>
+        </div>
+        <div id="ammo">Ammo: <span id="ammoValue">100</span></div>
+    </div>
+
+    <!-- Controls Info -->
+    <div id="controls">
+        <h3>🕷️ Spider-Man 3D Game 🕷️</h3>
+        <p>W/A/S/D - Move</p>
+        <p>SPACE - Jump</p>
+        <p>Mouse - Look Around</p>
+        <p>Left Click - Shoot Web</p>
+        <p>Shift - Run</p>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameOverScreen">
+        <div id="gameOverContent">
+            <h1>GAME OVER!</h1>
+            <p>Final Score: <span id="finalScore">0</span></p>
+            <button onclick="location.reload()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Canvas Setup
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // Game State
+        const game = {
+            running: true,
+            score: 0,
+            health: 100,
+            ammo: 100,
+            gameOver: false
+        };
+
+        // Camera
+        const camera = {
+            x: 0,
+            y: 50,
+            z: -200,
+            yaw: 0,
+            pitch: 0,
+            fov: 60
+        };
+
+        // Player
+        const player = {
+            x: 0,
+            y: 0,
+            z: 0,
+            vx: 0,
+            vy: 0,
+            vz: 0,
+            speed: 0.5,
+            jumpForce: 0.8,
+            isJumping: false,
+            isRunning: false,
+            rotation: 0,
+            width: 10,
+            height: 20,
+            depth: 8
+        };
+
+        // Input handling
+        const keys = {};
+        let mouseX = 0;
+        let mouseY = 0;
+
+        window.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+            
+            if (e.key === ' ') {
+                e.preventDefault();
+                if (!player.isJumping) {
+                    player.vy = player.jumpForce;
+                    player.isJumping = true;
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            const dx = e.clientX - canvas.width / 2;
+            const dy = e.clientY - canvas.height / 2;
+            
+            camera.yaw -= dx * 0.001;
+            camera.pitch -= dy * 0.001;
+            
+            if (camera.pitch > Math.PI / 3) camera.pitch = Math.PI / 3;
+            if (camera.pitch < -Math.PI / 3) camera.pitch = -Math.PI / 3;
+        });
+
+        canvas.addEventListener('click', () => {
+            if (game.ammo > 0) {
+                shootWeb();
+                game.ammo--;
+            }
+        });
+
+        // 3D Point class
+        class Point3D {
+            constructor(x, y, z) {
+                this.x = x;
+                this.y = y;
+                this.z = z;
+            }
+
+            rotateY(angle) {
+                const cos = Math.cos(angle);
+                const sin = Math.sin(angle);
+                const x = this.x * cos - this.z * sin;
+                const z = this.x * sin + this.z * cos;
+                this.x = x;
+                this.z = z;
+            }
+
+            rotateX(angle) {
+                const cos = Math.cos(angle);
+                const sin = Math.sin(angle);
+                const y = this.y * cos - this.z * sin;
+                const z = this.y * sin + this.z * cos;
+                this.y = y;
+                this.z = z;
+            }
+
+            project(camera) {
+                let dx = this.x - camera.x;
+                let dy = this.y - camera.y;
+                let dz = this.z - camera.z;
+
+                const cosY = Math.cos(camera.yaw);
+                const sinY = Math.sin(camera.yaw);
+                let x = dx * cosY - dz * sinY;
+                let z = dx * sinY + dz * cosY;
+
+                const cosX = Math.cos(camera.pitch);
+                const sinX = Math.sin(camera.pitch);
+                let y = dy * cosX - z * sinX;
+                z = dy * sinX + z * cosX;
+
+                if (z <= 0.1) return null;
+
+                const fov = canvas.height / (2 * Math.tan(camera.fov * Math.PI / 360));
+                const screenX = canvas.width / 2 + (x / z) * fov;
+                const screenY = canvas.height / 2 + (y / z) * fov;
+
+                return { x: screenX, y: screenY, z: z };
+            }
+        }
+
+        // Box class for 3D objects
+        class Box3D {
+            constructor(x, y, z, width, height, depth, color) {
+                this.x = x;
+                this.y = y;
+                this.z = z;
+                this.width = width;
+                this.height = height;
+                this.depth = depth;
+                this.color = color;
+                this.vertices = this.getVertices();
+            }
+
+            getVertices() {
+                const w = this.width / 2;
+                const h = this.height / 2;
+                const d = this.depth / 2;
+
+                return [
+                    new Point3D(this.x - w, this.y - h, this.z - d),
+                    new Point3D(this.x + w, this.y - h, this.z - d),
+                    new Point3D(this.x + w, this.y + h, this.z - d),
+                    new Point3D(this.x - w, this.y + h, this.z - d),
+                    new Point3D(this.x - w, this.y - h, this.z + d),
+                    new Point3D(this.x + w, this.y - h, this.z + d),
+                    new Point3D(this.x + w, this.y + h, this.z + d),
+                    new Point3D(this.x - w, this.y + h, this.z + d)
+                ];
+            }
+
+            getEdges() {
+                return [
+                    [0, 1], [1, 2], [2, 3], [3, 0],
+                    [4, 5], [5, 6], [6, 7], [7, 4],
+                    [0, 4], [1, 5], [2, 6], [3, 7]
+                ];
+            }
+
+            draw(ctx, camera) {
+                const projectedPoints = this.vertices.map(v => v.project(camera)).filter(p => p !== null);
+
+                if (projectedPoints.length < 2) return;
+
+                const edges = this.getEdges();
+
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 2;
+
+                edges.forEach(edge => {
+                    const p1 = this.vertices[edge[0]].project(camera);
+                    const p2 = this.vertices[edge[1]].project(camera);
+
+                    if (p1 && p2) {
+                        ctx.beginPath();
+                        ctx.moveTo(p1.x, p1.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.stroke();
+                    }
+                });
+
+                // Fill faces with semi-transparent color
+                ctx.fillStyle = this.color.replace(')', ', 0.1)').replace('rgb', 'rgba');
+
+                const faces = [
+                    [0, 1, 2, 3],
+                    [4, 5, 6, 7],
+                    [0, 1, 5, 4],
+                    [2, 3, 7, 6],
+                    [0, 3, 7, 4],
+                    [1, 2, 6, 5]
+                ];
+
+                faces.forEach(face => {
+                    const facePoints = face.map(i => this.vertices[i].project(camera)).filter(p => p !== null);
+                    if (facePoints.length === face.length) {
+                        ctx.beginPath();
+                        ctx.moveTo(facePoints[0].x, facePoints[0].y);
+                        facePoints.forEach(p => ctx.lineTo(p.x, p.y));
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                });
+            }
+
+            checkCollision(otherBox) {
+                return !(this.x + this.width / 2 < otherBox.x - otherBox.width / 2 ||
+                         this.x - this.width / 2 > otherBox.x + otherBox.width / 2 ||
+                         this.y + this.height / 2 < otherBox.y - otherBox.height / 2 ||
+                         this.y - this.height / 2 > otherBox.y + otherBox.height / 2 ||
+                         this.z + this.depth / 2 < otherBox.z - otherBox.depth / 2 ||
+                         this.z - this.depth / 2 > otherBox.z + otherBox.depth / 2);
+            }
+        }
+
+        // Sphere class for enemies and bullets
+        class Sphere3D {
+            constructor(x, y, z, radius, color) {
+                this.x = x;
+                this.y = y;
+                this.z = z;
+                this.radius = radius;
+                this.color = color;
+                this.vx = 0;
+                this.vy = 0;
+                this.vz = 0;
+            }
+
+            project(camera) {
+                let dx = this.x - camera.x;
+                let dy = this.y - camera.y;
+                let dz = this.z - camera.z;
+
+                const cosY = Math.cos(camera.yaw);
+                const sinY = Math.sin(camera.yaw);
+                let x = dx * cosY - dz * sinY;
+                let z = dx * sinY + dz * cosY;
+
+                const cosX = Math.cos(camera.pitch);
+                const sinX = Math.sin(camera.pitch);
+                let y = dy * cosX - z * sinX;
+                z = dy * sinX + z * cosX;
+
+                if (z <= 0.1) return null;
+
+                const fov = canvas.height / (2 * Math.tan(camera.fov * Math.PI / 360));
+                const screenX = canvas.width / 2 + (x / z) * fov;
+                const screenY = canvas.height / 2 + (y / z) * fov;
+                const screenRadius = (this.radius / z) * fov;
+
+                return { x: screenX, y: screenY, z: z, radius: screenRadius };
+            }
+
+            draw(ctx, camera) {
+                const proj = this.project(camera);
+                if (!proj || proj.radius < 0.5) return;
+
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+
+            checkCollision(otherSphere) {
+                const dx = this.x - otherSphere.x;
+                const dy = this.y - otherSphere.y;
+                const dz = this.z - otherSphere.z;
+                const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                return distance < this.radius + otherSphere.radius;
+            }
+
+            checkBoxCollision(box) {
+                const dx = Math.max(box.x - box.width / 2, Math.min(this.x, box.x + box.width / 2)) - this.x;
+                const dy = Math.max(box.y - box.height / 2, Math.min(this.y, box.y + box.height / 2)) - this.y;
+                const dz = Math.max(box.z - box.depth / 2, Math.min(this.z, box.z + box.depth / 2)) - this.z;
+                return (dx * dx + dy * dy + dz * dz) < (this.radius * this.radius);
+            }
+        }
+
+        // Game Objects
+        let buildings = [];
+        let enemies = [];
+        let projectiles = [];
+        let platforms = [];
+        let ground = null;
+
+        function initializeGame() {
+            // Ground
+            ground = new Box3D(0, -30, 0, 2000, 5, 2000, 'rgb(34, 139, 34)');
+
+            // Create buildings
+            const buildingConfigs = [
+                { x: 150, y: 0, z: -200, w: 100, h: 150, d: 80 },
+                { x: -150, y: 0, z: -250, w: 120, h: 180, d: 100 },
+                { x: 200, y: 0, z: 150, w: 90, h: 140, d: 90 },
+                { x: -200, y: 0, z: 200, w: 110, h: 160, d: 80 },
+                { x: 0, y: 0, z: 300, w: 130, h: 200, d: 100 }
+            ];
+
+            buildings = buildingConfigs.map(cfg => 
+                new Box3D(cfg.x, cfg.y, cfg.z, cfg.w, cfg.h, cfg.d, 'rgb(105, 105, 105)')
+            );
+
+            // Create platforms
+            platforms = [
+                new Box3D(0, 0, -500, 200, 20, 200, 'rgb(139, 69, 19)'),
+                new Box3D(300, 50, -300, 150, 20, 150, 'rgb(139, 69, 19)'),
+                new Box3D(-300, 70, -200, 150, 20, 150, 'rgb(139, 69, 19)')
+            ];
+
+            // Spawn initial enemies
+            for (let i = 0; i < 3; i++) {
+                spawnEnemy();
+            }
+        }
+
+        function spawnEnemy() {
+            const angle = Math.random() * Math.PI * 2;
+            const distance = 300 + Math.random() * 200;
+            const x = player.x + Math.cos(angle) * distance;
+            const z = player.z + Math.sin(angle) * distance;
+            const y = Math.random() * 100;
+
+            const enemy = {
+                sphere: new Sphere3D(x, y, z, 8, 'rgb(0, 255, 0)'),
+                health: 30,
+                speed: 0.2,
+                shootTimer: 0,
+                vx: 0,
+                vy: 0,
+                vz: 0
+            };
+
+            enemies.push(enemy);
+        }
+
+        function shootWeb() {
+            const forwardX = Math.sin(camera.yaw) * Math.cos(camera.pitch);
+            const forwardY = Math.sin(camera.pitch);
+            const forwardZ = Math.cos(camera.yaw) * Math.cos(camera.pitch);
+
+            const projectile = new Sphere3D(
+                player.x + forwardX * 20,
+                player.y + 5 + forwardY * 20,
+                player.z + forwardZ * 20,
+                2,
+                'rgb(255, 255, 0)'
+            );
+
+            projectile.vx = forwardX * 1.5;
+            projectile.vy = forwardY * 1.5;
+            projectile.vz = forwardZ * 1.5;
+
+            projectiles.push({
+                sphere: projectile,
+                lifetime: 300
+            });
+        }
+
+        function updatePlayer() {
+            // Horizontal movement
+            const speed = keys['shift'] ? player.speed * 2 : player.speed;
+            player.isRunning = keys['shift'];
+
+            let moveX = 0;
+            let moveZ = 0;
+
+            if (keys['w']) {
+                moveX += Math.sin(camera.yaw);
+                moveZ += Math.cos(camera.yaw);
+            }
+            if (keys['s']) {
+                moveX -= Math.sin(camera.yaw);
+                moveZ -= Math.cos(camera.yaw);
+            }
+            if (keys['a']) {
+                moveX += Math.sin(camera.yaw - Math.PI / 2);
+                moveZ += Math.cos(camera.yaw - Math.PI / 2);
+            }
+            if (keys['d']) {
+                moveX += Math.sin(camera.yaw + Math.PI / 2);
+                moveZ += Math.cos(camera.yaw + Math.PI / 2);
+            }
+
+            const len = Math.sqrt(moveX * moveX + moveZ * moveZ);
+            if (len > 0) {
+                moveX /= len;
+                moveZ /= len;
+                player.x += moveX * speed;
+                player.z += moveZ * speed;
+            }
+
+            // Gravity
+            player.vy -= 0.02;
+            player.y += player.vy;
+
+            // Platform collision
+            let onPlatform = false;
+            const playerBox = new Box3D(player.x, player.y, player.z, player.width, player.height, player.depth, 'rgb(255, 0, 0)');
+
+            platforms.forEach(platform => {
+                if (playerBox.checkCollision(platform)) {
+                    if (player.y + player.height / 2 >= platform.y - platform.height / 2 && player.vy < 0) {
+                        player.y = platform.y + platform.height / 2 + player.height / 2;
+                        player.vy = 0;
+                        player.isJumping = false;
+                        onPlatform = true;
+                    }
+                }
+            });
+
+            // Ground collision
+            if (player.y > -25) {
+                if (player.vy < 0) {
+                    player.y = -25;
+                    player.vy = 0;
+                    player.isJumping = false;
+                }
+            }
+
+            // Building collision
+            buildings.forEach(building => {
+                if (playerBox.checkCollision(building)) {
+                    const dx = player.x - building.x;
+                    const dz = player.z - building.z;
+                    const len = Math.sqrt(dx * dx + dz * dz);
+
+                    if (len > 0) {
+                        player.x = building.x + (dx / len) * (building.width / 2 + player.width / 2);
+                        player.z = building.z + (dz / len) * (building.depth / 2 + player.depth / 2);
+                    }
+                }
+            });
+
+            // Update camera
+            camera.x = player.x - Math.sin(camera.yaw) * 30 * Math.cos(camera.pitch);
+            camera.y = player.y + 20 - Math.sin(camera.pitch) * 30;
+            camera.z = player.z - Math.cos(camera.yaw) * 30 * Math.cos(camera.pitch);
+        }
+
+        function updateEnemies() {
+            enemies.forEach((enemy, idx) => {
+                // Move towards player
+                const dx = player.x - enemy.sphere.x;
+                const dy = player.y - enemy.sphere.y;
+                const dz = player.z - enemy.sphere.z;
+                const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+                if (dist > 0) {
+                    enemy.sphere.x += (dx / dist) * enemy.speed;
+                    enemy.sphere.y += (dy / dist) * enemy.speed;
+                    enemy.sphere.z += (dz / dist) * enemy.speed;
+                }
+
+                // Apply gravity
+                enemy.vy -= 0.01;
+                enemy.sphere.y += enemy.vy;
+
+                if (enemy.sphere.y < -25) {
+                    enemy.sphere.y = -25;
+                    enemy.vy = 0;
+                }
+
+                // Shoot at player
+                enemy.shootTimer++;
+                if (enemy.shootTimer > 80) {
+                    const fx = (player.x - enemy.sphere.x) / dist;
+                    const fy = (player.y - enemy.sphere.y) / dist;
+                    const fz = (player.z - enemy.sphere.z) / dist;
+
+                    const projectile = new Sphere3D(
+                        enemy.sphere.x,
+                        enemy.sphere.y,
+                        enemy.sphere.z,
+                        2,
+                        'rgb(255, 100, 0)'
+                    );
+
+                    projectile.vx = fx * 0.8;
+                    projectile.vy = fy * 0.8;
+                    projectile.vz = fz * 0.8;
+
+                    projectiles.push({
+                        sphere: projectile,
+                        lifetime: 200,
+                        isEnemyFire: true
+                    });
+
+                    enemy.shootTimer = 0;
+                }
+
+                // Collision with player
+                const playerSphere = new Sphere3D(player.x, player.y, player.z, player.width / 2, 'rgb(255, 0, 0)');
+                if (enemy.sphere.checkCollision(playerSphere)) {
+                    game.health -= 0.3;
+                    updateHealthBar();
+
+                    if (game.health <= 0) {
+                        endGame();
+                    }
+                }
+            });
+        }
+
+        function updateProjectiles() {
+            projectiles = projectiles.filter(proj => proj.lifetime > 0);
+
+            projectiles.forEach((proj, idx) => {
+                proj.sphere.x += proj.sphere.vx;
+                proj.sphere.y += proj.sphere.vy;
+                proj.sphere.z += proj.sphere.vz;
+
+                proj.sphere.vy -= 0.005;
+                proj.lifetime--;
+
+                // Check collision with enemies
+                if (!proj.isEnemyFire) {
+                    enemies.forEach((enemy, eIdx) => {
+                        if (proj.sphere.checkCollision(enemy.sphere)) {
+                            enemy.health -= 15;
+                            projectiles.splice(idx, 1);
+
+                            if (enemy.health <= 0) {
+                                enemies.splice(eIdx, 1);
+                                game.score += 100;
+                                updateScore();
+
+                                if (enemies.length < 5) {
+                                    spawnEnemy();
+                                }
+                            }
+                        }
+                    });
+                } else {
+                    // Enemy projectile - check collision with player
+                    const playerSphere = new Sphere3D(player.x, player.y, player.z, player.width / 2, 'rgb(255, 0, 0)');
+                    if (proj.sphere.checkCollision(playerSphere)) {
+                        game.health -= 5;
+                        updateHealthBar();
+                        projectiles.splice(idx, 1);
+
+                        if (game.health <= 0) {
+                            endGame();
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateScore() {
+            document.getElementById('scoreValue').textContent = game.score;
+        }
+
+        function updateHealthBar() {
+            const healthPercent = Math.max(0, game.health / 100);
+            document.getElementById('healthFill').style.width = (healthPercent * 100) + '%';
+            document.getElementById('ammoValue').textContent = game.ammo;
+        }
+
+        function endGame() {
+            game.gameOver = true;
+            game.running = false;
+            document.getElementById('gameOverScreen').style.display = 'flex';
+            document.getElementById('finalScore').textContent = game.score;
+        }
+
+        function draw() {
+            // Clear canvas
+            ctx.fillStyle = 'rgb(135, 206, 235)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw game objects
+            ground.draw(ctx, camera);
+
+            buildings.forEach(building => building.draw(ctx, camera));
+            platforms.forEach(platform => platform.draw(ctx, camera));
+
+            // Draw enemies
+            enemies.forEach(enemy => enemy.sphere.draw(ctx, camera));
+
+            // Draw projectiles
+            projectiles.forEach(proj => proj.sphere.draw(ctx, camera));
+
+            // Draw player indicator
+            const playerProj = new Point3D(player.x, player.y, player.z).project(camera);
+            if (playerProj) {
+                ctx.fillStyle = 'rgba(255, 0, 0, 0.5)';
+                ctx.beginPath();
+                ctx.arc(playerProj.x, playerProj.y, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function gameLoop() {
+            if (game.running) {
+                updatePlayer();
+                updateEnemies();
+                updateProjectiles();
+            }
+
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // Initialize and start game
+        initializeGame();
+        updateHealthBar();
+        gameLoop();
+    </script>
+</body>
+</html>
