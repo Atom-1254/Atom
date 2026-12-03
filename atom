@@ -1,1 +1,422 @@
-Good bro
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chess</title>
+  <style>
+    :root {
+      --board-size: min(78vw, 560px);
+      --light: #eeeed2;
+      --dark: #769656;
+      --page: #1b1b1b;
+      --panel: #262626;
+      --text: #f3f3f3;
+      --accent: #baca44;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px;
+      color: var(--text);
+      background: var(--page);
+      font: 16px/1.45 system-ui, sans-serif;
+    }
+
+    main {
+      width: min(100%, 980px);
+      margin: 0 auto;
+    }
+
+    h1 { margin: 0 0 18px; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(280px, var(--board-size)) minmax(230px, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    #board {
+      width: var(--board-size);
+      height: var(--board-size);
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border: 5px solid #111;
+      border-radius: 4px;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .square {
+      position: relative;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      cursor: pointer;
+      font-size: clamp(26px, 7vw, 58px);
+      line-height: 1;
+    }
+
+    .light { background: var(--light); }
+    .dark { background: var(--dark); }
+
+    .square.selected {
+      box-shadow: inset 0 0 0 5px var(--accent);
+    }
+
+    .square.last-move {
+      background-image: linear-gradient(#f6f66966, #f6f66966);
+    }
+
+    .square.legal::after {
+      content: "";
+      position: absolute;
+      width: 23%;
+      height: 23%;
+      border-radius: 50%;
+      background: #2228;
+    }
+
+    .square.legal.capture::after {
+      width: 82%;
+      height: 82%;
+      background: transparent;
+      border: 5px solid #2228;
+    }
+
+    .piece {
+      position: relative;
+      z-index: 1;
+      filter: drop-shadow(0 1px 1px #0005);
+    }
+
+    .piece.white { color: #fff; text-shadow: 0 1px 2px #222; }
+    .piece.black { color: #181818; }
+
+    .coord {
+      position: absolute;
+      left: 3px;
+      bottom: 1px;
+      z-index: 2;
+      font-size: 11px;
+      font-weight: 700;
+      opacity: .8;
+    }
+
+    .light .coord { color: var(--dark); }
+    .dark .coord { color: var(--light); }
+
+    .panel {
+      padding: 18px;
+      background: var(--panel);
+      border-radius: 10px;
+    }
+
+    #status {
+      min-height: 28px;
+      margin: 0 0 14px;
+      font-weight: 700;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    button, select, input {
+      font: inherit;
+    }
+
+    .controls button, .option button {
+      padding: 8px 12px;
+      color: var(--text);
+      background: #414141;
+      border: 1px solid #5b5b5b;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .controls button:hover, .option button:hover { background: #555; }
+
+    .option {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      margin: 12px 0;
+    }
+
+    select {
+      max-width: 150px;
+      padding: 6px;
+      color: var(--text);
+      background: #414141;
+      border: 1px solid #5b5b5b;
+      border-radius: 5px;
+    }
+
+    input[type="range"] { width: 130px; }
+
+    h2 {
+      margin: 22px 0 8px;
+      font-size: 1.05rem;
+    }
+
+    #moves {
+      max-height: 220px;
+      overflow: auto;
+      padding: 10px;
+      background: #1d1d1d;
+      border-radius: 6px;
+      font-family: ui-monospace, monospace;
+      white-space: pre-wrap;
+    }
+
+    .hint {
+      color: #bdbdbd;
+      font-size: .9rem;
+    }
+
+    /* Alternate board color options */
+    body[data-theme="blue"] {
+      --light: #dee3e6;
+      --dark: #8ca2ad;
+      --accent: #f6f669;
+    }
+
+    body[data-theme="purple"] {
+      --light: #e8dff5;
+      --dark: #9272a8;
+      --accent: #f6f669;
+    }
+
+    @media (max-width: 740px) {
+      body { padding: 14px; }
+      .layout { grid-template-columns: 1fr; }
+      #board { margin: 0 auto; }
+    }
+  </style>
+</head>
+<body data-theme="green">
+  <main>
+    <h1>Chess</h1>
+    <div class="layout">
+      <div id="board" aria-label="Chess board"></div>
+
+      <aside class="panel">
+        <p id="status" aria-live="polite"></p>
+
+        <div class="controls">
+          <button id="newGame">New game</button>
+          <button id="undo">Undo move</button>
+          <button id="flip">Rotate board</button>
+        </div>
+
+        <h2>Customize</h2>
+        <label class="option">
+          <span>Board colors</span>
+          <select id="theme">
+            <option value="green">Green</option>
+            <option value="blue">Blue</option>
+            <option value="purple">Purple</option>
+          </select>
+        </label>
+        <label class="option">
+          <span>Board size</span>
+          <input id="size" type="range" min="320" max="680" value="560">
+        </label>
+
+        <h2>Moves</h2>
+        <div id="moves">No moves yet.</div>
+        <p class="hint">Select a piece, then select a highlighted square to move.</p>
+      </aside>
+    </div>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <script>
+    const game = new Chess();
+    const boardEl = document.getElementById("board");
+    const statusEl = document.getElementById("status");
+    const movesEl = document.getElementById("moves");
+
+    const symbols = {
+      wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
+      bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
+    };
+
+    let selected = null;
+    let flipped = false;
+    let lastMove = null;
+
+    function render() {
+      boardEl.innerHTML = "";
+
+      const files = flipped
+        ? ["h", "g", "f", "e", "d", "c", "b", "a"]
+        : ["a", "b", "c", "d", "e", "f", "g", "h"];
+      const ranks = flipped
+        ? [1, 2, 3, 4, 5, 6, 7, 8]
+        : [8, 7, 6, 5, 4, 3, 2, 1];
+
+      const legalMoves = selected
+        ? game.moves({ square: selected, verbose: true })
+        : [];
+
+      for (let row = 0; row < 8; row++) {
+        for (let col = 0; col < 8; col++) {
+          const file = files[col];
+          const rank = ranks[row];
+          const squareName = file + rank;
+          const piece = game.get(squareName);
+          const square = document.createElement("button");
+
+          square.type = "button";
+          square.className = "square " +
+            ((row + col) % 2 === 0 ? "light" : "dark");
+          square.setAttribute("aria-label", squareName);
+
+          if (selected === squareName) square.classList.add("selected");
+          if (lastMove && (lastMove.from === squareName || lastMove.to === squareName)) {
+            square.classList.add("last-move");
+          }
+
+          if (legalMoves.some(move => move.to === squareName)) {
+            square.classList.add("legal");
+            if (piece) square.classList.add("capture");
+          }
+
+          if (piece) {
+            const span = document.createElement("span");
+            span.className = "piece " + (piece.color === "w" ? "white" : "black");
+            span.textContent = symbols[piece.color + piece.type];
+            square.appendChild(span);
+          }
+
+          if (col === 0 || row === 7) {
+            const coord = document.createElement("span");
+            coord.className = "coord";
+            coord.textContent = col === 0 ? rank : file;
+            square.appendChild(coord);
+          }
+
+          square.addEventListener("click", () => onSquareClick(squareName));
+          boardEl.appendChild(square);
+        }
+      }
+
+      updateStatus();
+      updateMoves();
+    }
+
+    function onSquareClick(squareName) {
+      if (game.game_over()) return;
+
+      const piece = game.get(squareName);
+
+      if (selected) {
+        const possible = game.moves({ square: selected, verbose: true });
+        const isLegalDestination = possible.some(move => move.to === squareName);
+
+        if (isLegalDestination) {
+          const moveOptions = { from: selected, to: squareName };
+
+          // Ask which piece to use when promoting a pawn.
+          const movingPiece = game.get(selected);
+          if (movingPiece && movingPiece.type === "p" &&
+              (squareName.endsWith("8") || squareName.endsWith("1"))) {
+            const choice = prompt("Promote to queen, rook, bishop, or knight? (q/r/b/n)", "q");
+            const promotion = (choice || "q").toLowerCase();
+            moveOptions.promotion = ["q", "r", "b", "n"].includes(promotion)
+              ? promotion
+              : "q";
+          }
+
+          const move = game.move(moveOptions);
+          if (move) {
+            lastMove = { from: move.from, to: move.to };
+            selected = null;
+            render();
+            return;
+          }
+        }
+      }
+
+      if (piece && piece.color === game.turn()) {
+        selected = squareName;
+      } else {
+        selected = null;
+      }
+
+      render();
+    }
+
+    function updateStatus() {
+      if (game.in_checkmate()) {
+        statusEl.textContent = "Checkmate — " +
+          (game.turn() === "w" ? "Black" : "White") + " wins.";
+      } else if (game.in_draw()) {
+        statusEl.textContent = "Draw.";
+      } else {
+        statusEl.textContent =
+          (game.turn() === "w" ? "White" : "Black") + " to move" +
+          (game.in_check() ? " — Check!" : "");
+      }
+    }
+
+    function updateMoves() {
+      const history = game.history();
+      if (!history.length) {
+        movesEl.textContent = "No moves yet.";
+        return;
+      }
+
+      const rows = [];
+      for (let i = 0; i < history.length; i += 2) {
+        rows.push(`${Math.floor(i / 2) + 1}. ${history[i]}${history[i + 1] ? "  " + history[i + 1] : ""}`);
+      }
+      movesEl.textContent = rows.join("\n");
+    }
+
+    document.getElementById("newGame").addEventListener("click", () => {
+      game.reset();
+      selected = null;
+      lastMove = null;
+      render();
+    });
+
+    document.getElementById("undo").addEventListener("click", () => {
+      if (game.undo()) {
+        game.undo(); // Undo both players' moves when possible.
+      }
+      selected = null;
+      lastMove = null;
+      render();
+    });
+
+    document.getElementById("flip").addEventListener("click", () => {
+      flipped = !flipped;
+      render();
+    });
+
+    document.getElementById("theme").addEventListener("change", event => {
+      document.body.dataset.theme = event.target.value;
+    });
+
+    document.getElementById("size").addEventListener("input", event => {
+      document.documentElement.style.setProperty("--board-size", `min(78vw, ${event.target.value}px)`);
+    });
+
+    render();
+  </script>
+</body>
+</html>
