@@ -26,11 +26,7 @@
       font: 16px/1.45 system-ui, sans-serif;
     }
 
-    main {
-      width: min(100%, 980px);
-      margin: 0 auto;
-    }
-
+    main { width: min(100%, 980px); margin: 0 auto; }
     h1 { margin: 0 0 18px; }
 
     .layout {
@@ -66,14 +62,8 @@
 
     .light { background: var(--light); }
     .dark { background: var(--dark); }
-
-    .square.selected {
-      box-shadow: inset 0 0 0 5px var(--accent);
-    }
-
-    .square.last-move {
-      background-image: linear-gradient(#f6f66966, #f6f66966);
-    }
+    .square.selected { box-shadow: inset 0 0 0 5px var(--accent); }
+    .square.last-move { background-image: linear-gradient(#f6f66966, #f6f66966); }
 
     .square.legal::after {
       content: "";
@@ -204,32 +194,15 @@
       font-weight: 700;
       opacity: .8;
     }
-
     .light .coord { color: var(--dark); }
     .dark .coord { color: var(--light); }
 
-    .panel {
-      padding: 18px;
-      background: var(--panel);
-      border-radius: 10px;
-    }
-
-    #status {
-      min-height: 28px;
-      margin: 0 0 14px;
-      font-weight: 700;
-    }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 20px;
-    }
-
+    .panel { padding: 18px; background: var(--panel); border-radius: 10px; }
+    #status { min-height: 28px; margin: 0 0 14px; font-weight: 700; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
     button, select, input { font: inherit; }
 
-    .controls button, .option button {
+    .controls button {
       padding: 8px 12px;
       color: var(--text);
       background: #414141;
@@ -237,8 +210,8 @@
       border-radius: 6px;
       cursor: pointer;
     }
-
-    .controls button:hover, .option button:hover { background: #555; }
+    .controls button:hover { background: #555; }
+    .controls button:disabled { opacity: .5; cursor: not-allowed; }
 
     .option {
       display: grid;
@@ -256,13 +229,8 @@
       border: 1px solid #5b5b5b;
       border-radius: 5px;
     }
-
     input[type="range"] { width: 130px; }
-
-    h2 {
-      margin: 22px 0 8px;
-      font-size: 1.05rem;
-    }
+    h2 { margin: 22px 0 8px; font-size: 1.05rem; }
 
     #moves {
       max-height: 220px;
@@ -274,18 +242,13 @@
       white-space: pre-wrap;
     }
 
-    .hint {
-      color: #bdbdbd;
-      font-size: .9rem;
-    }
+    .hint { color: #bdbdbd; font-size: .9rem; }
 
-    /* Alternate board color palettes */
     body[data-theme="blue"] {
       --light: #dee3e6;
       --dark: #8ca2ad;
       --accent: #f6f669;
     }
-
     body[data-theme="purple"] {
       --light: #e8dff5;
       --dark: #9272a8;
@@ -312,6 +275,8 @@
           <button id="newGame">New game</button>
           <button id="undo">Undo move</button>
           <button id="flip">Rotate board</button>
+          <button id="offerDraw">Offer draw</button>
+          <button id="resign">Resign</button>
         </div>
 
         <h2>Customize</h2>
@@ -349,7 +314,7 @@
 
         <h2>Moves</h2>
         <div id="moves">No moves yet.</div>
-        <p class="hint">Select a piece, then select a highlighted square to move.</p>
+        <p class="hint">Select a piece, then select a highlighted square to move. En passant is available when legally allowed.</p>
       </aside>
     </div>
   </main>
@@ -360,6 +325,8 @@
     const boardEl = document.getElementById("board");
     const statusEl = document.getElementById("status");
     const movesEl = document.getElementById("moves");
+    const resignButton = document.getElementById("resign");
+    const offerDrawButton = document.getElementById("offerDraw");
 
     const symbols = {
       wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
@@ -369,6 +336,11 @@
     let selected = null;
     let flipped = false;
     let lastMove = null;
+    let gameResult = null;
+
+    function isGameFinished() {
+      return Boolean(gameResult) || game.game_over();
+    }
 
     function render() {
       boardEl.innerHTML = "";
@@ -395,16 +367,21 @@
           square.type = "button";
           square.className = "square " +
             ((row + col) % 2 === 0 ? "light" : "dark");
-          square.setAttribute("aria-label", squareName);
+          square.setAttribute("aria-label", squareName + (piece ? ", " + (piece.color === "w" ? "white " : "black ") + piece.type : ""));
+          square.disabled = isGameFinished();
 
           if (selected === squareName) square.classList.add("selected");
           if (lastMove && (lastMove.from === squareName || lastMove.to === squareName)) {
             square.classList.add("last-move");
           }
 
-          if (legalMoves.some(move => move.to === squareName)) {
+          const destinationMove = legalMoves.find(move => move.to === squareName);
+          if (destinationMove) {
             square.classList.add("legal");
-            if (piece) square.classList.add("capture");
+            // chess.js identifies en passant as a capture even though its target square is empty.
+            if (destinationMove.captured || destinationMove.flags.includes("e")) {
+              square.classList.add("capture");
+            }
           }
 
           if (piece) {
@@ -426,20 +403,23 @@
         }
       }
 
+      resignButton.disabled = isGameFinished();
+      offerDrawButton.disabled = isGameFinished();
+      document.getElementById("undo").disabled = !game.history().length;
       updateStatus();
       updateMoves();
     }
 
     function onSquareClick(squareName) {
-      if (game.game_over()) return;
+      if (isGameFinished()) return;
 
       const piece = game.get(squareName);
 
       if (selected) {
         const possible = game.moves({ square: selected, verbose: true });
-        const isLegalDestination = possible.some(move => move.to === squareName);
+        const chosenMove = possible.find(move => move.to === squareName);
 
-        if (isLegalDestination) {
+        if (chosenMove) {
           const moveOptions = { from: selected, to: squareName };
 
           // Ask which piece to use when promoting a pawn.
@@ -453,6 +433,7 @@
               : "q";
           }
 
+          // chess.js validates and executes special moves, including en passant.
           const move = game.move(moveOptions);
           if (move) {
             lastMove = { from: move.from, to: move.to };
@@ -473,7 +454,9 @@
     }
 
     function updateStatus() {
-      if (game.in_checkmate()) {
+      if (gameResult) {
+        statusEl.textContent = gameResult;
+      } else if (game.in_checkmate()) {
         statusEl.textContent = "Checkmate — " +
           (game.turn() === "w" ? "Black" : "White") + " wins.";
       } else if (game.in_draw()) {
@@ -503,6 +486,7 @@
       game.reset();
       selected = null;
       lastMove = null;
+      gameResult = null;
       render();
     });
 
@@ -512,12 +496,35 @@
       }
       selected = null;
       lastMove = null;
+      gameResult = null;
       render();
     });
 
     document.getElementById("flip").addEventListener("click", () => {
       flipped = !flipped;
       render();
+    });
+
+    offerDrawButton.addEventListener("click", () => {
+      if (isGameFinished()) return;
+      const offeringPlayer = game.turn() === "w" ? "White" : "Black";
+      const acceptingPlayer = game.turn() === "w" ? "Black" : "White";
+      if (confirm(`${offeringPlayer} offers a draw. ${acceptingPlayer}, accept the draw?`)) {
+        gameResult = "Draw by agreement.";
+        selected = null;
+        render();
+      }
+    });
+
+    resignButton.addEventListener("click", () => {
+      if (isGameFinished()) return;
+      const resigningPlayer = game.turn() === "w" ? "White" : "Black";
+      const winner = game.turn() === "w" ? "Black" : "White";
+      if (confirm(`${resigningPlayer}, are you sure you want to resign?`)) {
+        gameResult = `${resigningPlayer} resigns — ${winner} wins.`;
+        selected = null;
+        render();
+      }
     });
 
     document.getElementById("theme").addEventListener("change", event => {
