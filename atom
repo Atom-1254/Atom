@@ -5,261 +5,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chess</title>
   <style>
-    :root {
-      --board-size: min(78vw, 560px);
-      --light: #eeeed2;
-      --dark: #769656;
-      --page: #1b1b1b;
-      --panel: #262626;
-      --text: #f3f3f3;
-      --accent: #baca44;
-    }
-
+    :root { --board-size: min(78vw, 560px); --light: #eeeed2; --dark: #769656; --page: #1b1b1b; --panel: #262626; --text: #f3f3f3; --accent: #baca44; }
     * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      padding: 24px;
-      color: var(--text);
-      background: var(--page);
-      font: 16px/1.45 system-ui, sans-serif;
-    }
-
+    body { margin: 0; min-height: 100vh; padding: 24px; color: var(--text); background: var(--page); font: 16px/1.45 system-ui, sans-serif; }
     main { width: min(100%, 980px); margin: 0 auto; }
     h1 { margin: 0 0 18px; }
-
-    .layout {
-      display: grid;
-      grid-template-columns: minmax(280px, var(--board-size)) minmax(230px, 1fr);
-      gap: 22px;
-      align-items: start;
-    }
-
-    #board {
-      width: var(--board-size);
-      height: var(--board-size);
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      grid-template-rows: repeat(8, 1fr);
-      border: 5px solid #111;
-      border-radius: 4px;
-      overflow: hidden;
-      user-select: none;
-      box-shadow: 0 12px 30px #0007;
-    }
-
-    .square {
-      position: relative;
-      display: grid;
-      place-items: center;
-      padding: 0;
-      border: 0;
-      cursor: pointer;
-      font-size: clamp(26px, 7vw, 58px);
-      line-height: 1;
-    }
-
-    .light { background: var(--light); }
-    .dark { background: var(--dark); }
+    .layout { display: grid; grid-template-columns: minmax(280px, var(--board-size)) minmax(230px, 1fr); gap: 22px; align-items: start; }
+    #board { width: var(--board-size); height: var(--board-size); display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border: 5px solid #111; border-radius: 4px; overflow: hidden; user-select: none; box-shadow: 0 12px 30px #0007; }
+    .square { position: relative; display: grid; place-items: center; padding: 0; border: 0; cursor: pointer; font-size: clamp(26px, 7vw, 58px); line-height: 1; }
+    .light { background: var(--light); } .dark { background: var(--dark); }
     .square.selected { box-shadow: inset 0 0 0 5px var(--accent); }
     .square.last-move { background-image: linear-gradient(#f6f66966, #f6f66966); }
-
-    .square.legal::after {
-      content: "";
-      position: absolute;
-      width: 23%;
-      height: 23%;
-      border-radius: 50%;
-      background: #2228;
-    }
-
-    .square.legal.capture::after {
-      width: 82%;
-      height: 82%;
-      background: transparent;
-      border: 5px solid #2228;
-    }
-
-    .piece {
-      position: relative;
-      z-index: 1;
-      filter: drop-shadow(0 1px 1px #0005);
-      transition: transform .15s ease, filter .2s ease;
-    }
-
+    .square.legal::after { content: ""; position: absolute; width: 23%; height: 23%; border-radius: 50%; background: #2228; }
+    .square.legal.capture::after { width: 82%; height: 82%; background: transparent; border: 5px solid #2228; }
+    .piece { position: relative; z-index: 1; filter: drop-shadow(0 1px 1px #0005); transition: transform .15s ease, filter .2s ease; }
     .square:hover .piece { transform: translateY(-2px); }
-    .piece.white { color: #fff; text-shadow: 0 1px 2px #222; }
-    .piece.black { color: #181818; }
+    .piece.white { color: #fff; text-shadow: 0 1px 2px #222; } .piece.black { color: #181818; }
 
-    /* Board materials */
-    body[data-board-style="plastic"] #board {
-      border: 6px solid #252b31;
-      border-radius: 12px;
-      box-shadow: 0 12px 30px #0008, inset 0 0 0 2px #ffffff55;
-    }
-    body[data-board-style="plastic"] .light {
-      background: linear-gradient(145deg, #fff9, transparent 55%), #d8e6ef;
-    }
-    body[data-board-style="plastic"] .dark {
-      background: linear-gradient(145deg, #ffffff35, transparent 60%), #4884a7;
-    }
+    body[data-board-style="plastic"] #board { border: 6px solid #252b31; border-radius: 12px; box-shadow: 0 12px 30px #0008, inset 0 0 0 2px #ffffff55; }
+    body[data-board-style="plastic"] .light { background: linear-gradient(145deg, #fff9, transparent 55%), #d8e6ef; }
+    body[data-board-style="plastic"] .dark { background: linear-gradient(145deg, #ffffff35, transparent 60%), #4884a7; }
+    body[data-board-style="glass"] #board { border: 5px solid #a9d8e8; border-radius: 9px; box-shadow: 0 0 24px #65d8ff55, 0 12px 30px #0008; }
+    body[data-board-style="glass"] .light { background: linear-gradient(135deg, #ffffffb8, #cceeff88 45%, #a8d7e855), #d7eff5; }
+    body[data-board-style="glass"] .dark { background: linear-gradient(135deg, #a4efff99, #317f9cbb 60%, #17516b), #347c96; }
+    body[data-board-style="marble"] #board { border: 7px solid #4b4546; border-radius: 5px; box-shadow: 0 12px 32px #0009, inset 0 0 0 1px #fff5; }
+    body[data-board-style="marble"] .light { background-color: #eee8df; background-image: repeating-linear-gradient(128deg, transparent 0 18px, #b2a69b30 19px 21px, transparent 22px 39px), linear-gradient(35deg, #fff9, transparent 65%); }
+    body[data-board-style="marble"] .dark { background-color: #666064; background-image: repeating-linear-gradient(128deg, transparent 0 18px, #e6d9d31c 19px 21px, transparent 22px 39px), linear-gradient(35deg, #fff2, transparent 65%); }
+    body[data-board-style="wood"] #board { border: 8px solid #512d18; border-radius: 4px; box-shadow: 0 12px 30px #0009, inset 0 0 0 2px #d49a5d77; }
+    body[data-board-style="wood"] .light { background-color: #d7a66e; background-image: repeating-linear-gradient(8deg, transparent 0 13px, #86532b20 14px 16px, transparent 17px 30px), linear-gradient(135deg, #fff4, transparent 60%); }
+    body[data-board-style="wood"] .dark { background-color: #754322; background-image: repeating-linear-gradient(8deg, transparent 0 13px, #edb97920 14px 16px, transparent 17px 30px), linear-gradient(135deg, #fff2, transparent 60%); }
 
-    body[data-board-style="glass"] #board {
-      border: 5px solid #a9d8e8;
-      border-radius: 9px;
-      box-shadow: 0 0 24px #65d8ff55, 0 12px 30px #0008;
-    }
-    body[data-board-style="glass"] .light {
-      background: linear-gradient(135deg, #ffffffb8, #cceeff88 45%, #a8d7e855), #d7eff5;
-    }
-    body[data-board-style="glass"] .dark {
-      background: linear-gradient(135deg, #a4efff99, #317f9cbb 60%, #17516b), #347c96;
-    }
+    body[data-piece-style="neon"] .piece.white { color: #f5ffff; text-shadow: 0 0 4px #fff, 0 0 11px #35eaff, 0 0 22px #00aaff; filter: drop-shadow(0 0 5px #21dfff); }
+    body[data-piece-style="neon"] .piece.black { color: #242033; text-shadow: 0 0 4px #ff5cf4, 0 0 12px #ec20dc, 0 0 22px #a600ff; filter: drop-shadow(0 0 5px #e52cff); }
+    body[data-piece-style="marble"] .piece.white { color: #fff8f5; -webkit-text-stroke: 1px #a32935; text-shadow: 0 1px 1px #55121b, 1px 0 3px #df7777; filter: drop-shadow(0 2px 2px #57151c88); }
+    body[data-piece-style="marble"] .piece.black { color: #a92332; -webkit-text-stroke: 1px #5a101c; text-shadow: 0 1px 2px #f4a1a1; filter: drop-shadow(0 2px 2px #23070b99); }
+    body[data-piece-style="glass"] .piece.white { color: #e8fbff; -webkit-text-stroke: 1px #77cce8; text-shadow: 0 0 5px #fff, 0 2px 4px #287b9b; filter: drop-shadow(0 0 5px #9ceaffaa); opacity: .9; }
+    body[data-piece-style="glass"] .piece.black { color: #317a9c; -webkit-text-stroke: 1px #b4f0ff; text-shadow: 0 0 5px #56cfff, 0 2px 4px #071d2b; filter: drop-shadow(0 0 5px #3ecbff99); opacity: .92; }
 
-    body[data-board-style="marble"] #board {
-      border: 7px solid #4b4546;
-      border-radius: 5px;
-      box-shadow: 0 12px 32px #0009, inset 0 0 0 1px #fff5;
-    }
-    body[data-board-style="marble"] .light {
-      background-color: #eee8df;
-      background-image: repeating-linear-gradient(128deg, transparent 0 18px, #b2a69b30 19px 21px, transparent 22px 39px), linear-gradient(35deg, #fff9, transparent 65%);
-    }
-    body[data-board-style="marble"] .dark {
-      background-color: #666064;
-      background-image: repeating-linear-gradient(128deg, transparent 0 18px, #e6d9d31c 19px 21px, transparent 22px 39px), linear-gradient(35deg, #fff2, transparent 65%);
-    }
-
-    body[data-board-style="wood"] #board {
-      border: 8px solid #512d18;
-      border-radius: 4px;
-      box-shadow: 0 12px 30px #0009, inset 0 0 0 2px #d49a5d77;
-    }
-    body[data-board-style="wood"] .light {
-      background-color: #d7a66e;
-      background-image: repeating-linear-gradient(8deg, transparent 0 13px, #86532b20 14px 16px, transparent 17px 30px), linear-gradient(135deg, #fff4, transparent 60%);
-    }
-    body[data-board-style="wood"] .dark {
-      background-color: #754322;
-      background-image: repeating-linear-gradient(8deg, transparent 0 13px, #edb97920 14px 16px, transparent 17px 30px), linear-gradient(135deg, #fff2, transparent 60%);
-    }
-
-    /* Piece finishes */
-    body[data-piece-style="neon"] .piece.white {
-      color: #f5ffff;
-      text-shadow: 0 0 4px #fff, 0 0 11px #35eaff, 0 0 22px #00aaff;
-      filter: drop-shadow(0 0 5px #21dfff);
-    }
-    body[data-piece-style="neon"] .piece.black {
-      color: #242033;
-      text-shadow: 0 0 4px #ff5cf4, 0 0 12px #ec20dc, 0 0 22px #a600ff;
-      filter: drop-shadow(0 0 5px #e52cff);
-    }
-
-    body[data-piece-style="marble"] .piece.white {
-      color: #fff8f5;
-      -webkit-text-stroke: 1px #a32935;
-      text-shadow: 0 1px 1px #55121b, 1px 0 3px #df7777;
-      filter: drop-shadow(0 2px 2px #57151c88);
-    }
-    body[data-piece-style="marble"] .piece.black {
-      color: #a92332;
-      -webkit-text-stroke: 1px #5a101c;
-      text-shadow: 0 1px 2px #f4a1a1;
-      filter: drop-shadow(0 2px 2px #23070b99);
-    }
-
-    body[data-piece-style="glass"] .piece.white {
-      color: #e8fbff;
-      -webkit-text-stroke: 1px #77cce8;
-      text-shadow: 0 0 5px #fff, 0 2px 4px #287b9b;
-      filter: drop-shadow(0 0 5px #9ceaffaa);
-      opacity: .9;
-    }
-    body[data-piece-style="glass"] .piece.black {
-      color: #317a9c;
-      -webkit-text-stroke: 1px #b4f0ff;
-      text-shadow: 0 0 5px #56cfff, 0 2px 4px #071d2b;
-      filter: drop-shadow(0 0 5px #3ecbff99);
-      opacity: .92;
-    }
-
-    .coord {
-      position: absolute;
-      left: 3px;
-      bottom: 1px;
-      z-index: 2;
-      font-size: 11px;
-      font-weight: 700;
-      opacity: .8;
-    }
-    .light .coord { color: var(--dark); }
-    .dark .coord { color: var(--light); }
-
+    .coord { position: absolute; left: 3px; bottom: 1px; z-index: 2; font-size: 11px; font-weight: 700; opacity: .8; }
+    .light .coord { color: var(--dark); } .dark .coord { color: var(--light); }
     .panel { padding: 18px; background: var(--panel); border-radius: 10px; }
     #status { min-height: 28px; margin: 0 0 14px; font-weight: 700; }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
     button, select, input { font: inherit; }
-
-    .controls button {
-      padding: 8px 12px;
-      color: var(--text);
-      background: #414141;
-      border: 1px solid #5b5b5b;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    .controls button:hover { background: #555; }
-    .controls button:disabled { opacity: .5; cursor: not-allowed; }
-
-    .option {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 12px;
-      align-items: center;
-      margin: 12px 0;
-    }
-
-    select {
-      max-width: 170px;
-      padding: 6px;
-      color: var(--text);
-      background: #414141;
-      border: 1px solid #5b5b5b;
-      border-radius: 5px;
-    }
+    .controls button { padding: 8px 12px; color: var(--text); background: #414141; border: 1px solid #5b5b5b; border-radius: 6px; cursor: pointer; }
+    .controls button:hover { background: #555; } .controls button:disabled { opacity: .5; cursor: not-allowed; }
+    .option { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; margin: 12px 0; }
+    select { max-width: 170px; padding: 6px; color: var(--text); background: #414141; border: 1px solid #5b5b5b; border-radius: 5px; }
     input[type="range"] { width: 130px; }
     h2 { margin: 22px 0 8px; font-size: 1.05rem; }
-
-    #moves {
-      max-height: 220px;
-      overflow: auto;
-      padding: 10px;
-      background: #1d1d1d;
-      border-radius: 6px;
-      font-family: ui-monospace, monospace;
-      white-space: pre-wrap;
-    }
-
+    #moves { max-height: 220px; overflow: auto; padding: 10px; background: #1d1d1d; border-radius: 6px; font-family: ui-monospace, monospace; white-space: pre-wrap; }
     .hint { color: #bdbdbd; font-size: .9rem; }
-
-    body[data-theme="blue"] {
-      --light: #dee3e6;
-      --dark: #8ca2ad;
-      --accent: #f6f669;
-    }
-    body[data-theme="purple"] {
-      --light: #e8dff5;
-      --dark: #9272a8;
-      --accent: #f6f669;
-    }
-
-    @media (max-width: 740px) {
-      body { padding: 14px; }
-      .layout { grid-template-columns: 1fr; }
-      #board { margin: 0 auto; }
-    }
+    body[data-theme="blue"] { --light: #dee3e6; --dark: #8ca2ad; --accent: #f6f669; }
+    body[data-theme="purple"] { --light: #e8dff5; --dark: #9272a8; --accent: #f6f669; }
+    @media (max-width: 740px) { body { padding: 14px; } .layout { grid-template-columns: 1fr; } #board { margin: 0 auto; } }
   </style>
 </head>
 <body data-theme="green" data-board-style="classic" data-piece-style="classic">
@@ -267,10 +66,8 @@
     <h1>Chess</h1>
     <div class="layout">
       <div id="board" aria-label="Chess board"></div>
-
       <aside class="panel">
         <p id="status" aria-live="polite"></p>
-
         <div class="controls">
           <button id="newGame">New game</button>
           <button id="undo">Undo move</button>
@@ -279,42 +76,20 @@
           <button id="resign">Resign</button>
         </div>
 
+        <h2>Game mode</h2>
+        <label class="option"><span>Opponent</span><select id="opponent"><option value="human">Human</option><option value="computer">Computer</option></select></label>
+        <label class="option"><span>Your color</span><select id="playerColor"><option value="white">White</option><option value="random">Random</option><option value="black">Black</option></select></label>
+        <label class="option"><span>Computer difficulty</span><select id="difficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="intermediate">Intermediate</option><option value="hard">Hard</option><option value="extreme">Extreme</option><option value="impossible">Impossible</option></select></label>
+
         <h2>Customize</h2>
-        <label class="option">
-          <span>Board colors</span>
-          <select id="theme">
-            <option value="green">Green</option>
-            <option value="blue">Blue</option>
-            <option value="purple">Purple</option>
-          </select>
-        </label>
-        <label class="option">
-          <span>Board material</span>
-          <select id="boardStyle">
-            <option value="classic">Classic</option>
-            <option value="plastic">Glossy plastic</option>
-            <option value="glass">Glass</option>
-            <option value="marble">Marble</option>
-            <option value="wood">Wood</option>
-          </select>
-        </label>
-        <label class="option">
-          <span>Piece style</span>
-          <select id="pieceStyle">
-            <option value="classic">Classic</option>
-            <option value="neon">Neon</option>
-            <option value="marble">Red &amp; white marble</option>
-            <option value="glass">Glass</option>
-          </select>
-        </label>
-        <label class="option">
-          <span>Board size</span>
-          <input id="size" type="range" min="320" max="680" value="560">
-        </label>
+        <label class="option"><span>Board colors</span><select id="theme"><option value="green">Green</option><option value="blue">Blue</option><option value="purple">Purple</option></select></label>
+        <label class="option"><span>Board material</span><select id="boardStyle"><option value="classic">Classic</option><option value="plastic">Glossy plastic</option><option value="glass">Glass</option><option value="marble">Marble</option><option value="wood">Wood</option></select></label>
+        <label class="option"><span>Piece style</span><select id="pieceStyle"><option value="classic">Classic</option><option value="neon">Neon</option><option value="marble">Red &amp; white marble</option><option value="glass">Glass</option></select></label>
+        <label class="option"><span>Board size</span><input id="size" type="range" min="320" max="680" value="560"></label>
 
         <h2>Moves</h2>
         <div id="moves">No moves yet.</div>
-        <p class="hint">Select a piece, then select a highlighted square to move. En passant is available when legally allowed.</p>
+        <p class="hint">Select a piece, then select a highlighted square to move. En passant is supported.</p>
       </aside>
     </div>
   </main>
@@ -327,77 +102,128 @@
     const movesEl = document.getElementById("moves");
     const resignButton = document.getElementById("resign");
     const offerDrawButton = document.getElementById("offerDraw");
+    const opponentSelect = document.getElementById("opponent");
+    const playerColorSelect = document.getElementById("playerColor");
+    const difficultySelect = document.getElementById("difficulty");
 
-    const symbols = {
-      wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
-      bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
-    };
+    const symbols = { wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙", bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟" };
+    let selected = null, flipped = false, lastMove = null, gameResult = null;
+    let opponent = "human", playerColor = "w", computerColor = "b", aiThinking = false, aiTimer = null;
 
-    let selected = null;
-    let flipped = false;
-    let lastMove = null;
-    let gameResult = null;
+    const pieceValues = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
 
-    function isGameFinished() {
-      return Boolean(gameResult) || game.game_over();
+    function isGameFinished() { return Boolean(gameResult) || game.game_over(); }
+    function computerTurn() { return opponent === "computer" && game.turn() === computerColor && !isGameFinished(); }
+
+    function evaluateBoard(position) {
+      let score = 0;
+      for (const row of position.board()) {
+        for (const piece of row) {
+          if (!piece) continue;
+          const value = pieceValues[piece.type];
+          score += piece.color === computerColor ? value : -value;
+        }
+      }
+      return score;
+    }
+
+    function minimax(position, depth, alpha, beta) {
+      if (depth === 0 || position.game_over()) {
+        if (position.in_checkmate()) return position.turn() === computerColor ? -100000 : 100000;
+        return evaluateBoard(position);
+      }
+      const moves = position.moves({ verbose: true });
+      if (position.turn() === computerColor) {
+        let best = -Infinity;
+        for (const move of moves) {
+          position.move(move);
+          best = Math.max(best, minimax(position, depth - 1, alpha, beta));
+          position.undo();
+          alpha = Math.max(alpha, best);
+          if (beta <= alpha) break;
+        }
+        return best;
+      }
+      let best = Infinity;
+      for (const move of moves) {
+        position.move(move);
+        best = Math.min(best, minimax(position, depth - 1, alpha, beta));
+        position.undo();
+        beta = Math.min(beta, best);
+        if (beta <= alpha) break;
+      }
+      return best;
+    }
+
+    function chooseComputerMove() {
+      const moves = game.moves({ verbose: true });
+      if (!moves.length) return null;
+
+      const difficulty = difficultySelect.value;
+      if (difficulty === "easy") return moves[Math.floor(Math.random() * moves.length)];
+
+      const depths = { medium: 1, intermediate: 2, hard: 3, extreme: 4, impossible: 5 };
+      const depth = depths[difficulty] || 2;
+
+      let bestMove = null;
+      let bestScore = -Infinity;
+      for (const move of moves) {
+        game.move(move);
+        const score = minimax(game, depth - 1, -Infinity, Infinity) + (move.captured ? Math.random() * 10 : 0);
+        game.undo();
+        if (score > bestScore) { bestScore = score; bestMove = move; }
+      }
+      return bestMove;
+    }
+
+    function makeComputerMove() {
+      if (!computerTurn()) { aiThinking = false; render(); return; }
+      aiThinking = true;
+      render();
+      clearTimeout(aiTimer);
+      aiTimer = setTimeout(() => {
+        const move = chooseComputerMove();
+        if (move) {
+          const result = game.move(move);
+          if (result) lastMove = { from: result.from, to: result.to };
+        }
+        aiThinking = false;
+        render();
+      }, 350);
     }
 
     function render() {
       boardEl.innerHTML = "";
-
-      const files = flipped
-        ? ["h", "g", "f", "e", "d", "c", "b", "a"]
-        : ["a", "b", "c", "d", "e", "f", "g", "h"];
-      const ranks = flipped
-        ? [1, 2, 3, 4, 5, 6, 7, 8]
-        : [8, 7, 6, 5, 4, 3, 2, 1];
-
-      const legalMoves = selected
-        ? game.moves({ square: selected, verbose: true })
-        : [];
+      const files = flipped ? ["h","g","f","e","d","c","b","a"] : ["a","b","c","d","e","f","g","h"];
+      const ranks = flipped ? [1,2,3,4,5,6,7,8] : [8,7,6,5,4,3,2,1];
+      const legalMoves = selected ? game.moves({ square: selected, verbose: true }) : [];
 
       for (let row = 0; row < 8; row++) {
         for (let col = 0; col < 8; col++) {
-          const file = files[col];
-          const rank = ranks[row];
-          const squareName = file + rank;
+          const squareName = files[col] + ranks[row];
           const piece = game.get(squareName);
           const square = document.createElement("button");
-
           square.type = "button";
-          square.className = "square " +
-            ((row + col) % 2 === 0 ? "light" : "dark");
+          square.className = "square " + ((row + col) % 2 === 0 ? "light" : "dark");
           square.setAttribute("aria-label", squareName + (piece ? ", " + (piece.color === "w" ? "white " : "black ") + piece.type : ""));
-          square.disabled = isGameFinished();
+          square.disabled = isGameFinished() || aiThinking || computerTurn() || (opponent === "computer" && piece && piece.color !== playerColor);
 
           if (selected === squareName) square.classList.add("selected");
-          if (lastMove && (lastMove.from === squareName || lastMove.to === squareName)) {
-            square.classList.add("last-move");
-          }
-
+          if (lastMove && (lastMove.from === squareName || lastMove.to === squareName)) square.classList.add("last-move");
           const destinationMove = legalMoves.find(move => move.to === squareName);
           if (destinationMove) {
             square.classList.add("legal");
-            // chess.js identifies en passant as a capture even though its target square is empty.
-            if (destinationMove.captured || destinationMove.flags.includes("e")) {
-              square.classList.add("capture");
-            }
+            if (destinationMove.captured || destinationMove.flags.includes("e")) square.classList.add("capture");
           }
-
           if (piece) {
             const span = document.createElement("span");
             span.className = "piece " + (piece.color === "w" ? "white" : "black");
             span.textContent = symbols[piece.color + piece.type];
             square.appendChild(span);
           }
-
           if (col === 0 || row === 7) {
-            const coord = document.createElement("span");
-            coord.className = "coord";
-            coord.textContent = col === 0 ? rank : file;
-            square.appendChild(coord);
+            const coord = document.createElement("span"); coord.className = "coord"; coord.textContent = col === 0 ? ranks[row] : files[col]; square.appendChild(coord);
           }
-
           square.addEventListener("click", () => onSquareClick(squareName));
           boardEl.appendChild(square);
         }
@@ -406,142 +232,97 @@
       resignButton.disabled = isGameFinished();
       offerDrawButton.disabled = isGameFinished();
       document.getElementById("undo").disabled = !game.history().length;
-      updateStatus();
-      updateMoves();
+      updateStatus(); updateMoves();
     }
 
     function onSquareClick(squareName) {
-      if (isGameFinished()) return;
-
+      if (isGameFinished() || aiThinking || computerTurn()) return;
+      if (opponent === "computer" && game.turn() !== playerColor) return;
       const piece = game.get(squareName);
-
       if (selected) {
         const possible = game.moves({ square: selected, verbose: true });
         const chosenMove = possible.find(move => move.to === squareName);
-
         if (chosenMove) {
           const moveOptions = { from: selected, to: squareName };
-
-          // Ask which piece to use when promoting a pawn.
           const movingPiece = game.get(selected);
-          if (movingPiece && movingPiece.type === "p" &&
-              (squareName.endsWith("8") || squareName.endsWith("1"))) {
+          if (movingPiece && movingPiece.type === "p" && (squareName.endsWith("8") || squareName.endsWith("1"))) {
             const choice = prompt("Promote to queen, rook, bishop, or knight? (q/r/b/n)", "q");
             const promotion = (choice || "q").toLowerCase();
-            moveOptions.promotion = ["q", "r", "b", "n"].includes(promotion)
-              ? promotion
-              : "q";
+            moveOptions.promotion = ["q","r","b","n"].includes(promotion) ? promotion : "q";
           }
-
-          // chess.js validates and executes special moves, including en passant.
           const move = game.move(moveOptions);
           if (move) {
-            lastMove = { from: move.from, to: move.to };
-            selected = null;
-            render();
+            lastMove = { from: move.from, to: move.to }; selected = null; render();
+            if (computerTurn()) makeComputerMove();
             return;
           }
         }
       }
-
-      if (piece && piece.color === game.turn()) {
-        selected = squareName;
-      } else {
-        selected = null;
-      }
-
+      if (piece && piece.color === game.turn() && (!opponent || opponent === "human" || piece.color === playerColor)) selected = squareName;
+      else selected = null;
       render();
     }
 
     function updateStatus() {
-      if (gameResult) {
-        statusEl.textContent = gameResult;
-      } else if (game.in_checkmate()) {
-        statusEl.textContent = "Checkmate — " +
-          (game.turn() === "w" ? "Black" : "White") + " wins.";
-      } else if (game.in_draw()) {
-        statusEl.textContent = "Draw.";
-      } else {
-        statusEl.textContent =
-          (game.turn() === "w" ? "White" : "Black") + " to move" +
-          (game.in_check() ? " — Check!" : "");
-      }
+      if (aiThinking) statusEl.textContent = "Computer is thinking…";
+      else if (gameResult) statusEl.textContent = gameResult;
+      else if (game.in_checkmate()) statusEl.textContent = "Checkmate — " + (game.turn() === "w" ? "Black" : "White") + " wins.";
+      else if (game.in_draw()) statusEl.textContent = "Draw.";
+      else statusEl.textContent = (game.turn() === "w" ? "White" : "Black") + " to move" + (game.in_check() ? " — Check!" : "") + (opponent === "computer" && computerTurn() ? " — Computer" : "");
     }
 
     function updateMoves() {
       const history = game.history();
-      if (!history.length) {
-        movesEl.textContent = "No moves yet.";
-        return;
-      }
-
+      if (!history.length) { movesEl.textContent = "No moves yet."; return; }
       const rows = [];
-      for (let i = 0; i < history.length; i += 2) {
-        rows.push(`${Math.floor(i / 2) + 1}. ${history[i]}${history[i + 1] ? "  " + history[i + 1] : ""}`);
-      }
+      for (let i = 0; i < history.length; i += 2) rows.push(`${Math.floor(i / 2) + 1}. ${history[i]}${history[i + 1] ? "  " + history[i + 1] : ""}`);
       movesEl.textContent = rows.join("\n");
     }
 
-    document.getElementById("newGame").addEventListener("click", () => {
-      game.reset();
-      selected = null;
-      lastMove = null;
-      gameResult = null;
+    function startNewGame() {
+      clearTimeout(aiTimer); game.reset(); selected = null; lastMove = null; gameResult = null; aiThinking = false;
+      opponent = opponentSelect.value;
+      const choice = playerColorSelect.value;
+      playerColor = choice === "random" ? (Math.random() < 0.5 ? "w" : "b") : (choice === "white" ? "w" : "b");
+      computerColor = playerColor === "w" ? "b" : "w";
+      flipped = opponent === "computer" && playerColor === "b";
+      if (choice === "random") playerColorSelect.selectedIndex = playerColor === "w" ? 0 : 2;
       render();
-    });
+      if (computerTurn()) makeComputerMove();
+    }
 
+    document.getElementById("newGame").addEventListener("click", startNewGame);
     document.getElementById("undo").addEventListener("click", () => {
-      if (game.undo()) {
-        game.undo(); // Undo both players' moves when possible.
-      }
-      selected = null;
-      lastMove = null;
-      gameResult = null;
-      render();
+      clearTimeout(aiTimer); aiThinking = false;
+      if (opponent === "computer") {
+        if (game.history().length) game.undo();
+        if (computerTurn() && game.history().length) game.undo();
+      } else if (game.undo()) game.undo();
+      selected = null; lastMove = null; gameResult = null; render();
     });
-
-    document.getElementById("flip").addEventListener("click", () => {
-      flipped = !flipped;
-      render();
-    });
+    document.getElementById("flip").addEventListener("click", () => { flipped = !flipped; render(); });
 
     offerDrawButton.addEventListener("click", () => {
       if (isGameFinished()) return;
       const offeringPlayer = game.turn() === "w" ? "White" : "Black";
       const acceptingPlayer = game.turn() === "w" ? "Black" : "White";
-      if (confirm(`${offeringPlayer} offers a draw. ${acceptingPlayer}, accept the draw?`)) {
-        gameResult = "Draw by agreement.";
-        selected = null;
-        render();
-      }
+      if (confirm(`${offeringPlayer} offers a draw. ${acceptingPlayer}, accept the draw?`)) { gameResult = "Draw by agreement."; selected = null; render(); }
     });
-
     resignButton.addEventListener("click", () => {
       if (isGameFinished()) return;
       const resigningPlayer = game.turn() === "w" ? "White" : "Black";
       const winner = game.turn() === "w" ? "Black" : "White";
-      if (confirm(`${resigningPlayer}, are you sure you want to resign?`)) {
-        gameResult = `${resigningPlayer} resigns — ${winner} wins.`;
-        selected = null;
-        render();
-      }
+      if (confirm(`${resigningPlayer}, are you sure you want to resign?`)) { gameResult = `${resigningPlayer} resigns — ${winner} wins.`; selected = null; render(); }
     });
 
-    document.getElementById("theme").addEventListener("change", event => {
-      document.body.dataset.theme = event.target.value;
-    });
+    document.getElementById("theme").addEventListener("change", event => document.body.dataset.theme = event.target.value);
+    document.getElementById("boardStyle").addEventListener("change", event => document.body.dataset.boardStyle = event.target.value);
+    document.getElementById("pieceStyle").addEventListener("change", event => document.body.dataset.pieceStyle = event.target.value);
+    document.getElementById("size").addEventListener("input", event => document.documentElement.style.setProperty("--board-size", `min(78vw, ${event.target.value}px)`));
 
-    document.getElementById("boardStyle").addEventListener("change", event => {
-      document.body.dataset.boardStyle = event.target.value;
-    });
-
-    document.getElementById("pieceStyle").addEventListener("change", event => {
-      document.body.dataset.pieceStyle = event.target.value;
-    });
-
-    document.getElementById("size").addEventListener("input", event => {
-      document.documentElement.style.setProperty("--board-size", `min(78vw, ${event.target.value}px)`);
-    });
+    opponentSelect.addEventListener("change", startNewGame);
+    playerColorSelect.addEventListener("change", startNewGame);
+    difficultySelect.addEventListener("change", () => { if (aiThinking) return; });
 
     render();
   </script>
